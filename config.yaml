@@ -1,0 +1,36 @@
+# 应用名称。
+app_name: central-kitchen-agent
+# 服务监听地址。
+host: 127.0.0.1
+# 服务监听端口。
+port: 8000
+# 允许访问知识库的最低角色。
+knowledge_base_min_role: user
+# Harness 执行器名称。
+harness: local
+# 模型离线时是否允许返回降级检索结果。
+allow_offline_fallback: true
+# 本地资料检索参数。
+retrieval:
+  top_k: 3
+# 知识库能力清单。
+knowledge_base:
+  - rag
+  - llm
+  - wiki
+  - flow_graph
+# 本地模型服务示例。
+llm:
+  provider: ollama
+  base_url: http://127.0.0.1:11434
+  model: qwen2.5:7b
+  timeout_seconds: 30
+# 角色权限清单。
+roles:
+  admin:
+    - read
+    - analyze
+    - audit
+  user:
+    - read
+    - analyze
