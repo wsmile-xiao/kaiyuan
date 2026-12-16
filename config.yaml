@@ -13,12 +13,17 @@ allow_offline_fallback: true
 # 本地资料检索参数。
 retrieval:
   top_k: 3
-# 知识库能力清单。
-knowledge_base:
-  - rag
-  - llm
-  - wiki
-  - flow_graph
+# 当前已实现能力，如实区分关键词检索与向量 RAG。
+capabilities:
+  implemented:
+    - fastapi_api
+    - markdown_keyword_retrieval
+    - ollama_generate_integration
+    - sqlite_human_review_records
+  planned:
+    - vector_rag
+    - wiki_knowledge_graph
+    - workflow_graph
 # 本地模型服务示例。
 llm:
   provider: ollama
@@ -34,3 +39,6 @@ roles:
   user:
     - read
     - analyze
+# 本地审核记录路径；数据库包含问题和回答，不应提交到公开仓库。
+review_store:
+  database: data/reviews.sqlite3

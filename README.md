@@ -14,17 +14,19 @@
 7. [智能体提示词](07-智能体提示词.md)
 8. [评分标准与交付报告](08-评分标准与交付报告.md)
 9. [迭代记录](09-迭代记录.md)
-10. [MVP DOCX 文档](docx/中央厨房备料与损耗智能体MVP.docx)
+10. [评审差距改进路线](10-评审差距改进路线.md)
+11. [MVP DOCX 文档](docx/中央厨房备料与损耗智能体MVP.docx)
 
 仓库中的旧版 `03-现场调研资料.md` 为历史文件；当前第 3 项以 `03-现场调研分析.md` 为准。旧版根目录 Python 文件为历史副本；当前源码以 `src/` 下文件为准。
 
 ## 代码清单
 
 - [FastAPI 接口](src/app.py)：健康检查、请求校验、统一响应。
-- [Harness 执行流程](src/harness.py)：输入安全检查、角色白名单、检索、Ollama 本地调用和人工确认提示。
+- [Harness 执行流程](src/harness.py)：输入安全检查、演示角色白名单、检索、Ollama 本地调用和人工确认边界。
 - [知识库检索](src/knowledge_base.py)：本地 Markdown 段落关键词检索，返回来源和相关度。
+- [人工审核记录](src/review_store.py)：SQLite 持久化待审建议与人工通过/驳回结论，不触发业务写操作。
 - [统一配置](config.yaml)：监听、检索、模型和权限设置；不含密钥。
-- [验证脚本](verify_mvp.py)：检查健康接口、成功请求、权限拒绝和无效输入响应。
+- [验证脚本](verify_mvp.py)：检查健康接口、统一错误响应、人工审核权限、状态流与重复决策保护；测试使用临时 SQLite 并禁用外部模型请求。
 
 ## MVP 运行
 
@@ -43,7 +45,16 @@ python verify_mvp.py
 
 请在仓库根目录（或解压后的交付包根目录）执行以上命令；源码位于 `src/`，配置文件和依赖清单位于根目录。
 
-若机器已启动 Ollama 并拉取配置中的模型，Harness 会调用本地 `/api/generate`；模型不可用时依据配置返回明确标记的检索降级结果。当前检索为关键词段落匹配，并非向量 RAG；当前没有数据库、用户登录、租户隔离或公网部署。
+若机器已启动 Ollama 并拉取配置中的模型，Harness 会调用本地 `/api/generate`；模型不可用时依据配置返回明确标记的检索降级结果。当前检索为关键词段落匹配，并非向量 RAG。Ollama 调用代码已实现，但本次尚未在目标环境运行验证。审核记录保存在 `data/reviews.sqlite3`，其中含问题和回答，不要提交该数据库。当前没有用户登录、租户隔离或公网部署。
+
+## 人工审核接口
+
+- `POST /agent/run`：成功建议返回 `review_id`，状态为 `pending`，并标记 `business_write_executed: false`。
+- `GET /agent/reviews/{review_id}`：需设置演示请求头 `X-Role: admin` 查询审核记录。
+- `POST /agent/reviews/{review_id}/decision`：需管理员演示请求头；请求体示例 `{"decision":"approved","note":"已核对"}`，也可将决策设为 `rejected`。
+- 已审核记录不能覆盖；审核结论不会执行备料、采购、库存或报损动作。`X-Role` 可由调用方伪造，生产部署前必须接入真实身份认证与权限校验。
+
+本地人工审核流程可按顺序手动调用：先请求 `/agent/run` 并复制响应中的 `review_id`，再以管理员演示头查询该编号，最后提交 `approved` 或 `rejected` 决策。数据库文件只应留在本机。
 
 ## 范围和证据边界
 
