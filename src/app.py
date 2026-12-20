@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 # 导入 FastAPI 框架和请求对象。
 from fastapi import FastAPI, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
 # 导入统一错误响应类型。
 from fastapi.responses import JSONResponse
 # 导入请求数据校验错误类型。
@@ -25,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 # 创建 FastAPI 应用实例。
 app = FastAPI(title=CONFIG["app_name"])
+# 允许 WorkBuddy 前端调用本 API；生产环境应把通配符收紧为实际部署域名。
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 # 将审核数据库路径限定在项目目录中，避免配置把本地记录写到任意位置。
 REVIEW_DB = (ROOT / CONFIG.get("review_store", {}).get("database", "data/reviews.sqlite3")).resolve()
 # 安全边界：本地审核记录只保存在项目目录内，不允许配置路径逃逸。

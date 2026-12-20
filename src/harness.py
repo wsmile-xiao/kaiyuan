@@ -13,8 +13,10 @@ def execute(question, role, config):
     # 安全审查限制空白和超长输入，避免无效或异常请求进入模型。
     if not question.strip() or len(question) > 2000:
         return {"ok": False, "data": None, "error": {"code": "INVALID_QUESTION", "msg": "问题不能为空且不得超过2000字"}}
+    # 统一演示角色名称，避免前端 guest/analyst 与后端配置名称不一致导致合法请求被拒。
+    normalized_role = str(role or "").strip().lower()
     # 权限校验只接受明确登记的角色，避免未知角色默认放行。
-    if role not in config.get("roles", {}):
+    if normalized_role not in config.get("roles", {}):
         return {"ok": False, "data": None, "error": {"code": "FORBIDDEN", "msg": "角色不受支持"}}
     # 知识库仅读取项目随附的 Markdown 资料，不读取任意用户路径。
     evidence = search_documents(question, config.get("retrieval", {}).get("top_k", 3))
